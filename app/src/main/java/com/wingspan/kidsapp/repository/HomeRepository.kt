@@ -1,9 +1,10 @@
 package com.wingspan.kidsapp.repository
 
 import android.util.Log
-import com.wingspan.kidsapp.models.AddSubjectRequest
+import com.wingspan.kidsapp.models.AddHabitRequest
 import com.wingspan.kidsapp.models.ApiResponse
 import com.wingspan.kidsapp.models.ApiResponse1
+import com.wingspan.kidsapp.models.HabitResponse
 import com.wingspan.kidsapp.models.KidRequest
 import com.wingspan.kidsapp.models.KidResponse
 import com.wingspan.kidsapp.models.LoginRequest
@@ -27,44 +28,27 @@ class HomeRepository@Inject constructor(
     /**
      * Common API call handler
      */
-    private suspend inline fun <reified T : Any> safeApiCall(
-        crossinline apiCall: suspend () -> Response<T>,
-        errorKey: String = "message"
+    suspend fun <T> safeApiCall(
+        apiCall: suspend () -> Response<T>,
+        errorKey: String
     ): Resource<T> {
+
         return try {
             val response = apiCall()
 
             if (response.isSuccessful) {
-                val body = response.body()
-                if (body != null) {
-                    Resource.Success(body)
-                } else {
-                    Resource.Error("Empty response body")
-                }
+                response.body()?.let {
+                    Resource.Success(it)
+                } ?: Resource.Error("Empty body")
             } else {
-                val errorMsg = response.errorBody()?.let {
-                    val errorStr = it.charStream().readText()
-                    Log.e("API_ERROR", errorStr)
-                    try {
-                        JSONObject(errorStr).optString(errorKey, "Something went wrong")
-                    } catch (e: Exception) {
-                        "Something went wrong"
-                    }
-                } ?: "Something went wrong"
+                Resource.Error(response.errorBody()?.string() ?: "Unknown error")
+            }
 
-                Resource.Error(errorMsg)
-            }
         } catch (e: Exception) {
-            val errorMsg = when (e) {
-                is SocketTimeoutException -> "Request timed out. Please try again."
-                is UnknownHostException -> "No internet connection. Please check your network."
-                is IOException -> "Network error. Please check your connection."
-                else -> e.message ?: "Unexpected error occurred"
-            }
-            Log.e("API_CATCH", errorMsg)
-            Resource.Error(errorMsg)
+            Resource.Error(e.message ?: "Something went wrong")
         }
     }
+
 
 
     suspend fun postKid(request: KidRequest): Resource<ApiResponse> =
@@ -87,17 +71,12 @@ class HomeRepository@Inject constructor(
             errorKey = "message"
         )
 
+
+
     //get subjects from kids
-    suspend fun getSubjectsBYKids(kidId: String): Resource<ApiResponse1> =
+    suspend fun addHabit(habitName:String): Resource<ResponseData> =
         safeApiCall(
-            apiCall = { apiService.getSubjectsByKids(kidId) },
-            errorKey = "message"
-        )
-    //add subjectbyKid
-    //get subjects from kids
-    suspend fun addSubjectsBYKids(kidId: String,subjectName:String): Resource<ResponseData> =
-        safeApiCall(
-            apiCall = { apiService.addSubjectsByKids(kidId,AddSubjectRequest(subjectName)) },
+            apiCall = { apiService.addHabit(AddHabitRequest(habitName)) },
             errorKey = "message"
         )
     suspend fun deleteKidSubject(kidId: String,SubjectId:String): Resource<ResponseData> =
@@ -105,4 +84,6 @@ class HomeRepository@Inject constructor(
             apiCall = { apiService.deleteKidSubject(kidId,SubjectId) },
             errorKey = "message"
         )
+
+
 }

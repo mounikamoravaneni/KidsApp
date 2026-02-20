@@ -63,27 +63,52 @@ data class RegisterRequest(
 data class ApiResponse1(
     val success: Boolean,
     val message: String,
-    val data: KidSubjectResponse?,
+    val data: KidHabitResponse,
     val timestamp: String // or LocalDateTime if you want parsing
 )
 
 // ✅ Kid subject response data
-data class KidSubjectResponse(
+data class KidHabitResponse(
     val kidId: Long,
-    val kidName: String,
-    val subjects: List<Subject>
-)
+    )
 
 // ✅ Subject data
-data class Subject(
-    val id: Long,
-    val name: String
+data class Habits(
+    val id: String,
+    val name: String?,
+    val createdAt :String?
 )
 
-data class AddSubjectRequest(val name:String)
+data class AddHabitRequest(val name:String)
 
 data class Chapter(
     val id: Long,
     val title: String,
     val description: String
 )
+data class Habits1(
+    val id: String,
+    val name: String
+)
+
+data class HabitResponse(
+    val success: Boolean,
+    val message: String,
+    val data: List<Habits1>,
+    val timestamp: String
+)
+data class HabitTrackingRequest(
+    val kidId: String,
+    val habitIds: List<String>,
+    val trackingDate:String?
+)
+data class HabitTrackingResponse(
+    val id: Long,
+    val habitName: String?,
+    val habitId: Long,
+    val kidId: Long,
+    val trackingDate: String,
+    val status: Boolean,
+    val createdAt: String
+)
+

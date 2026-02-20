@@ -1,9 +1,11 @@
 package com.wingspan.kidsapp
 
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,17 +23,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import com.wingspan.kidsapp.models.Chapter
+import androidx.navigation.navArgument
 import com.wingspan.kidsapp.ui.theme.HomeScreen
-
+import com.wingspan.kidsapp.ui.theme.screen.CreateHabitScreen
 
 import com.wingspan.kidsapp.ui.theme.KidsAppTheme
 import com.wingspan.kidsapp.ui.theme.LoginScreen
 import com.wingspan.kidsapp.ui.theme.RegistrationScreen
 import com.wingspan.kidsapp.ui.theme.SubjectScreen
+import com.wingspan.kidsapp.ui.theme.screen.CalendarScreen
 import com.wingspan.kidsapp.utils.Prefs
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -40,6 +44,7 @@ import javax.inject.Inject
 class MainActivity : ComponentActivity() {
     @Inject
     lateinit var pregs: Prefs
+    @RequiresApi(Build.VERSION_CODES.O)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -52,6 +57,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+@RequiresApi(Build.VERSION_CODES.O)
 @Composable
 fun NavGraph(navController: NavHostController, pregs: Prefs) {
     NavHost(navController = navController, startDestination = "splash") {
@@ -60,7 +66,52 @@ fun NavGraph(navController: NavHostController, pregs: Prefs) {
         composable("home") { HomeScreen(navController,pregs) }
         composable("subject") { SubjectScreen(navController,pregs) }
         composable("registration") { RegistrationScreen(navController)  }
-    }
+        composable(
+            route = "create_habit_screen/{kidId}",
+            arguments = listOf(
+                navArgument("kidId") {
+                    type = NavType.StringType
+                }
+            )
+        ) { backStackEntry ->
+
+            val kidId = backStackEntry.arguments?.getString("kidId")
+
+            CreateHabitScreen(
+                navController = navController,
+                kidId = kidId ?: "",
+                prefs =pregs
+            )
+        }
+
+        composable(
+                route = "calender/{kidId}/{kidName}/{habitsSize}",
+                arguments = listOf(
+                    navArgument("kidId") {
+                        type = NavType.StringType
+                    } ,navArgument("kidName") {
+                        type = NavType.StringType
+                    },
+                    navArgument("habitsSize") {
+                        type = NavType.StringType
+                    }
+                )
+            ) { backStackEntry ->
+
+            val kidId = backStackEntry.arguments?.getString("kidId") ?: ""
+            val kidName = backStackEntry.arguments?.getString("kidName") ?: ""
+            val habitsSize = backStackEntry.arguments?.getString("habitsSize") ?: "0"
+
+                CalendarScreen(
+                    navController = navController,
+                    pregs = pregs,
+                    kidId = kidId.toString(), kidName = kidName, habitsSize = habitsSize
+                )
+            }
+
+        }
+
+
 }
 @Composable
 fun SplashScreen(navController: NavHostController, pregs: Prefs) {

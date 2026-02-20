@@ -1,11 +1,13 @@
 package com.wingspan.kidsapp.networks
 
-import com.wingspan.kidsapp.models.AddSubjectRequest
+import com.wingspan.kidsapp.models.AddHabitRequest
 import com.wingspan.kidsapp.models.ApiResponse
 import com.wingspan.kidsapp.models.ApiResponse1
+import com.wingspan.kidsapp.models.HabitResponse
+import com.wingspan.kidsapp.models.HabitTrackingRequest
+import com.wingspan.kidsapp.models.HabitTrackingResponse
 import com.wingspan.kidsapp.models.KidRequest
 import com.wingspan.kidsapp.models.KidResponse
-import com.wingspan.kidsapp.models.KidSubjectResponse
 import com.wingspan.kidsapp.models.LoginRequest
 import com.wingspan.kidsapp.models.LoginResponse
 import com.wingspan.kidsapp.models.RegisterRequest
@@ -17,6 +19,7 @@ import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.Path
+import retrofit2.http.Query
 
 
 interface ApiServices {
@@ -52,18 +55,19 @@ interface ApiServices {
         @Path("id") id: String
     ): Response<ResponseData>
 
+//--------------------habits-----------------------------
+    //get kid habits
+    @GET("/habit-tracking/monthly")
+    suspend fun getMonthlyHabit(
+    @Query("kidId") kidId: String,
+    @Query("year") year: String,
+    @Query("month") month: String
+    ): Response<List<HabitTrackingResponse>>
 
-    //get kid subjects
-    @GET("/api/kids/{kidId}/subjects")
-    suspend fun getSubjectsByKids(
-        @Path("kidId") kidId: String
-    ): Response<ApiResponse1>
-
-    //get kid subjects
-    @POST("/api/kids/{kidId}/subjects")
-    suspend fun addSubjectsByKids(
-        @Path("kidId") kidId: String,
-        @Body request:AddSubjectRequest
+    //post habit
+    @POST("/api/habits")
+    suspend fun addHabit(
+        @Body request:AddHabitRequest
     ): Response<ResponseData>
 
     //subject remove from kids
@@ -72,5 +76,13 @@ interface ApiServices {
         @Path("kidId") kidId: String,
         @Path("subjectId")subjectId:String
     ): Response<ResponseData>
+
+    //getHabits
+    @GET("/api/habits")
+    suspend fun getHabits(): Response<HabitResponse>
+
+    //addHabit to kid
+    @POST("/habit-tracking/save-multiple")
+    suspend fun addHabitToKid(@Body request:HabitTrackingRequest): Response<HabitTrackingResponse>
 
 }

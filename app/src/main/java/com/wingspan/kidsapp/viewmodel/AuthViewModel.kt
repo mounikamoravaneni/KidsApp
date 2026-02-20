@@ -28,10 +28,10 @@ class AuthViewModel @Inject constructor(
     var name by mutableStateOf("")
     var nameError by mutableStateOf<String?>(null)
 
-    var email by mutableStateOf("mounika12345@wgsindia.com")
+    var email by mutableStateOf("")
     var emailError by mutableStateOf<String?>(null)
 
-    var password by mutableStateOf("123456")
+    var password by mutableStateOf("")
     var passwordError by mutableStateOf<String?>(null)
 
     // Login state

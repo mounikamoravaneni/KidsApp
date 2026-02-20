@@ -16,8 +16,8 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object RetrofitInstance {
 
-    var BASE_URL="http://192.168.1.7:8082/"
-  // var BASE_URL="http://kidsapp-production.up.railway.app/"
+   //var BASE_URL="http://192.168.1.7:8080/"
+   var BASE_URL="https://kidsapp-backend-tw4x.onrender.com/"
     // ---------- PROVIDE OKHTTP ----------
     @Provides
     @Singleton
@@ -46,7 +46,6 @@ object RetrofitInstance {
 
     @Provides
     @Singleton
-
     fun provideApiService(retrofit: Retrofit): ApiServices =
         retrofit.create(ApiServices::class.java)
 

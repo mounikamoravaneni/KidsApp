@@ -27,12 +27,7 @@ class Prefs @Inject constructor(@ApplicationContext private val  context: Contex
     }
 
 
-    fun saveSelectedKid(id: String, name: String) {
-        prefs.edit()
-            .putString("SELECTED_KID_ID", id)
-            .putString("SELECTED_KID_NAME", name)
-            .apply()
-    }
+
 
     fun getSelectedKidId(): String? =
         prefs.getString("SELECTED_KID_ID", null)
