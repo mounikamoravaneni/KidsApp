@@ -6,8 +6,8 @@ import androidx.lifecycle.viewModelScope
 import com.wingspan.kidsapp.models.ApiResponse1
 import com.wingspan.kidsapp.models.HabitTrackingRequest
 import com.wingspan.kidsapp.models.HabitTrackingResponse
-import com.wingspan.kidsapp.models.Habits
 import com.wingspan.kidsapp.models.Habits1
+import com.wingspan.kidsapp.models.ResponseData
 import com.wingspan.kidsapp.repository.CalenderRepository
 import com.wingspan.kidsapp.repository.HomeRepository
 import com.wingspan.kidsapp.utils.Prefs
@@ -34,6 +34,9 @@ class CalenderViewModel @Inject constructor(private val repository: CalenderRepo
     val postHabitStatus: StateFlow<Resource<HabitTrackingResponse>?> =
         _postHabitStatus
 
+    val _deleteStatus = MutableStateFlow<Resource<ResponseData>?>(null)
+    val deleteStatus: StateFlow<Resource<ResponseData>?> = _deleteStatus
+
     private val _getKidHabitStatus = MutableStateFlow<Resource<List<HabitTrackingResponse>>>(Resource.Loading())
     val getKidHabitStatus: StateFlow<Resource<List<HabitTrackingResponse>>> = _getKidHabitStatus
 
@@ -52,7 +55,6 @@ class CalenderViewModel @Inject constructor(private val repository: CalenderRepo
                         val dataList = resource.data ?: emptyList()
                         Log.d("HabitsViewModel", "Success123: $dataList")
                         _getKidHabitStatus.value = Resource.Success(dataList)
-
                     }
 
                     is Resource.Error -> {
@@ -96,6 +98,28 @@ class CalenderViewModel @Inject constructor(private val repository: CalenderRepo
             }
         }
     }
+
+    fun deleteHabits(ids: List<String>) {
+        viewModelScope.launch {
+            repository.deleteHabit(ids).collect { resource ->
+                // Log the current resource state
+                when (resource) {
+                    is Resource.Loading -> Log.d("deleteHabit", "deleteHabit: Loading...${ids}")
+                    is Resource.Success -> Log.d(
+                        "deleteHabit",
+                        "addHabitToKid: Success -> ${resource.data}"
+                    )
+                    is Resource.Error -> Log.d(
+                        "deleteHabit",
+                        "addHabitToKid: Error -> ${resource.message}"
+                    )
+                }
+
+                _deleteStatus.value = resource
+            }
+        }
+    }
+
     fun addHabitToKid(request: HabitTrackingRequest) {
         viewModelScope.launch {
             repository.addHabitsToKid(request).collect { resource ->
@@ -117,5 +141,7 @@ class CalenderViewModel @Inject constructor(private val repository: CalenderRepo
             }
         }
     }
+
+
 
 }

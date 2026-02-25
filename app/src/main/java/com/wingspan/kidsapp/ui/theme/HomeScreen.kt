@@ -91,7 +91,7 @@ fun HomeScreen(
 
     val context = LocalContext.current
 
-    var menuExpanded by remember { mutableStateOf(false) }
+
 
 
 
@@ -132,28 +132,9 @@ fun HomeScreen(
 
     }
 
-    LaunchedEffect(kidGetStatus) {
-        var kidsData = kidGetStatus
-        when (kidsData) {
 
-            is Resource.Success -> {
 
-                Toast.makeText(context, "${kidsData.data?.message}", Toast.LENGTH_SHORT)
-                    .show()
-                Log.d("state", "--${kidsData.data?.message}")
-                val apiKids: List<Kid> = kidsData.data?.data?.kids ?: emptyList()
-                kidsList = ArrayList(apiKids)
 
-            }
-
-            is Resource.Error -> {
-                Toast.makeText(context, "${kidsData.data?.message}", Toast.LENGTH_SHORT).show()
-            }
-
-            else -> {}
-        }
-
-    }
 
     LaunchedEffect(kidPostStatus) {
 
@@ -243,16 +224,53 @@ fun HomeScreen(
                         fontWeight = FontWeight.Bold
                     )
 
-                    KidsList(
-                        kids = kidsList,
-                        onViewHabits = { kid,kidName ->
-                            Log.d("Kid","---${habitsSize}")
-                            navController.navigate("calender/${kid}/${kidName}/${habitsSize}")
-                        },
-                        onDeleteKid = {id->
-                            viewmodel.deleteKid(id.toString())
+                    kidGetStatus?.let {status ->
+                        when (status) {
+
+                            is Resource.Success -> {
+
+                                Toast.makeText(context, "${status.data?.message}", Toast.LENGTH_SHORT)
+                                    .show()
+                                Log.d("state", "--${status.data?.message}")
+                                val apiKids: List<Kid> = status.data?.data?.kids ?: emptyList()
+                                kidsList = ArrayList(apiKids)
+
+                                KidsList(
+                                    kids = kidsList,
+                                    onViewHabits = { kid,kidName ->
+                                        Log.d("Kid","---${habitsSize}")
+                                        navController.navigate("calender/${kid}/${kidName}/${habitsSize}")
+                                    },
+                                    onDeleteKid = {id->
+                                        viewmodel.deleteKid(id.toString())
+                                    }
+                                )
+
+                            }
+
+                            is Resource.Error -> {
+                                Toast.makeText(context, "${status.data?.message}", Toast.LENGTH_SHORT).show()
+                                Log.e("state", "--${status.data?.message}")
+                            }
+
+
+                            is Resource.Loading-> {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize(),  // Full width & height
+                                    contentAlignment = Alignment.Center // Center the loader
+                                ) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier
+                                            .fillMaxWidth(0.1f) // width of indicator (optional)
+                                            .height(50.dp),     // height of indicator (optional)
+                                        color = GradientStart // or any color you like
+                                    )
+                                }
+                            }
                         }
-                    )
+                    }
+
 
                 }
             }

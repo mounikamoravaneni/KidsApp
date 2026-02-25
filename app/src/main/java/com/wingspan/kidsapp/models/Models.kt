@@ -72,12 +72,7 @@ data class KidHabitResponse(
     val kidId: Long,
     )
 
-// ✅ Subject data
-data class Habits(
-    val id: String,
-    val name: String?,
-    val createdAt :String?
-)
+
 
 data class AddHabitRequest(val name:String)
 
@@ -111,4 +106,5 @@ data class HabitTrackingResponse(
     val status: Boolean,
     val createdAt: String
 )
+data class HabitIdRequest(val ids : List<String>)
 

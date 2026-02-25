@@ -3,6 +3,7 @@ package com.wingspan.kidsapp.networks
 import com.wingspan.kidsapp.models.AddHabitRequest
 import com.wingspan.kidsapp.models.ApiResponse
 import com.wingspan.kidsapp.models.ApiResponse1
+import com.wingspan.kidsapp.models.HabitIdRequest
 import com.wingspan.kidsapp.models.HabitResponse
 import com.wingspan.kidsapp.models.HabitTrackingRequest
 import com.wingspan.kidsapp.models.HabitTrackingResponse
@@ -84,5 +85,9 @@ interface ApiServices {
     //addHabit to kid
     @POST("/habit-tracking/save-multiple")
     suspend fun addHabitToKid(@Body request:HabitTrackingRequest): Response<HabitTrackingResponse>
+
+    //delete habit
+    @DELETE("/api/habits/bulk")
+    suspend fun deleteHabit(@Body request:HabitIdRequest): Response<ResponseData>
 
 }

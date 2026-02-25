@@ -32,8 +32,8 @@ import com.wingspan.kidsapp.ui.theme.HomeScreen
 import com.wingspan.kidsapp.ui.theme.screen.CreateHabitScreen
 
 import com.wingspan.kidsapp.ui.theme.KidsAppTheme
-import com.wingspan.kidsapp.ui.theme.LoginScreen
-import com.wingspan.kidsapp.ui.theme.RegistrationScreen
+import com.wingspan.kidsapp.ui.theme.screen.LoginRoute
+import com.wingspan.kidsapp.ui.theme.screen.RegistrationScreen
 import com.wingspan.kidsapp.ui.theme.SubjectScreen
 import com.wingspan.kidsapp.ui.theme.screen.CalendarScreen
 import com.wingspan.kidsapp.utils.Prefs
@@ -62,10 +62,21 @@ class MainActivity : ComponentActivity() {
 fun NavGraph(navController: NavHostController, pregs: Prefs) {
     NavHost(navController = navController, startDestination = "splash") {
         composable("splash") { SplashScreen(navController,pregs) }
-        composable("login") { LoginScreen(navController) }
+        composable("login") {
+            LoginRoute(
+                onNavigateToHome = { navController.navigate("home") },
+                onNavigateToRegister = { navController.navigate("registration") }
+            )
+        }
         composable("home") { HomeScreen(navController,pregs) }
         composable("subject") { SubjectScreen(navController,pregs) }
-        composable("registration") { RegistrationScreen(navController)  }
+        composable("registration") { RegistrationScreen(
+            onNavigationBackScreen={
+                navController.popBackStack()
+            },onNavigateToLogin={
+                navController.navigate("login")
+        }
+        )  }
         composable(
             route = "create_habit_screen/{kidId}",
             arguments = listOf(
@@ -104,7 +115,6 @@ fun NavGraph(navController: NavHostController, pregs: Prefs) {
 
                 CalendarScreen(
                     navController = navController,
-                    pregs = pregs,
                     kidId = kidId.toString(), kidName = kidName, habitsSize = habitsSize
                 )
             }

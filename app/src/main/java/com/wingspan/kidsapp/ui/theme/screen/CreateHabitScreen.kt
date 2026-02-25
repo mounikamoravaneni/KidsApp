@@ -4,6 +4,7 @@ import android.os.Build
 import android.util.Log
 import android.widget.Toast
 import androidx.annotation.RequiresApi
+import androidx.collection.mutableFloatListOf
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -24,8 +25,10 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowBack
@@ -52,6 +55,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -65,7 +69,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavHostController
-import com.wingspan.kidsapp.models.Habits
 import com.wingspan.kidsapp.ui.theme.LightSkyBlue
 import com.wingspan.kidsapp.ui.theme.SoftLavender
 import com.wingspan.kidsapp.utils.Prefs
@@ -75,6 +78,7 @@ import com.wingspan.kidsapp.viewmodel.HomeViewModel
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.unit.sp
 import com.wingspan.kidsapp.models.HabitTrackingRequest
 import com.wingspan.kidsapp.models.Habits1
@@ -98,6 +102,7 @@ fun CreateHabitScreen(
     }
 
     var showDatePicker by remember { mutableStateOf(false) }
+    var habitsList = remember { mutableStateListOf<Habits1>() }
 
     val formattedDate = selectedDate.format(
         DateTimeFormatter.ofPattern("MMM dd, yyyy")
@@ -149,7 +154,9 @@ fun CreateHabitScreen(
             .statusBarsPadding()
     ) {
         Column(
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
         ) {
             // Fun Header
             Row(
@@ -237,7 +244,8 @@ fun CreateHabitScreen(
                     }
 
                     is Resource.Success -> {
-                        val habits = (habitState as Resource.Success<List<Habits1>>).data ?: emptyList()
+                        habitsList.clear()
+                        habitsList.addAll(habitState.data ?: emptyList())
 
                         LazyColumn(
                             modifier = Modifier
@@ -255,14 +263,14 @@ fun CreateHabitScreen(
 
                             // Select All Button
                             item {
-                                if (habits.isNotEmpty()) {
+                                if (habitsList.isNotEmpty()) {
                                     SelectAllButton(
-                                        isAllSelected = selectedHabits.size == habits.size,
+                                        isAllSelected = selectedHabits.size == habitsList.size,
                                         onSelectAll = {
-                                            selectedHabits = if (selectedHabits.size == habits.size) {
+                                            selectedHabits = if (selectedHabits.size == habitsList.size) {
                                                 emptySet()
                                             } else {
-                                                habits.map { it.id }.toSet()
+                                                habitsList.map { it.id }.toSet()
                                             }
                                         }
                                     )
@@ -273,7 +281,7 @@ fun CreateHabitScreen(
                             item {
                                 Text(
                                     text = "✨ Choose Your Habits",
-                                    fontSize = 20.sp,
+                                    fontSize = 16.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = Color(0xFF333333),
                                     modifier = Modifier.padding(vertical = 8.dp)
@@ -281,7 +289,7 @@ fun CreateHabitScreen(
                             }
 
                             // Habit Cards
-                            items(habits) { habit ->
+                            items(habitsList) { habit ->
                                 FunHabitCard(
                                     habit = habit,
                                     isSelected = selectedHabits.contains(habit.id),
@@ -302,15 +310,23 @@ fun CreateHabitScreen(
                                     enabled = selectedHabits.isNotEmpty() && postStatus !is Resource.Loading,
                                     isLoading = postStatus is Resource.Loading,
                                     onClick = {
-                                        Log.d("CreateHabitScreen", "Selected Habits: $selectedHabits")
+                                        Log.d(
+                                            "CreateHabitScreen",
+                                            "Selected Habits: $selectedHabits"
+                                        )
                                         val request = HabitTrackingRequest(
                                             kidId,
                                             selectedHabits.toList(),
                                             selectedDate.toString()
                                         )
                                         viewModel.addHabitToKid(request)
+                                    },
+                                    onDelete = {
+                                        var habitIds=habitsList.map{it.id}
+                                        viewModel.deleteHabits(habitIds)
                                     }
                                 )
+                                Spacer(modifier = Modifier.height(8.dp))
                             }
                         }
 
@@ -373,7 +389,7 @@ fun FunDateCard(
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onClick() },
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = Color(0xFFFFF4E6)
         ),
@@ -382,7 +398,7 @@ fun FunDateCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(20.dp),
+                .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -396,14 +412,14 @@ fun FunDateCard(
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = date,
-                    fontSize = 20.sp,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF333333)
                 )
             }
             Box(
                 modifier = Modifier
-                    .size(56.dp)
+                    .size(40.dp)
                     .clip(CircleShape)
                     .background(
                         brush = Brush.horizontalGradient(
@@ -419,7 +435,7 @@ fun FunDateCard(
                     imageVector = Icons.Default.DateRange,
                     contentDescription = "Select Date",
                     tint = Color.White,
-                    modifier = Modifier.size(28.dp)
+                    modifier = Modifier.size(24.dp)
                 )
             }
         }
@@ -505,7 +521,7 @@ fun FunHabitCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(20.dp),
+                .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -516,7 +532,7 @@ fun FunHabitCard(
                 // Fun emoji/icon circle
                 Box(
                     modifier = Modifier
-                        .size(48.dp)
+                        .size(40.dp)
                         .clip(CircleShape)
                         .background(
                             brush = Brush.horizontalGradient(
@@ -530,13 +546,13 @@ fun FunHabitCard(
                 ) {
                     Text(
                         text = "⭐",
-                        fontSize = 24.sp
+                        fontSize = 16.sp
                     )
                 }
                 Spacer(modifier = Modifier.width(16.dp))
                 Text(
                     text = habit.name ?: "",
-                    fontSize = 18.sp,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF333333)
                 )
@@ -548,7 +564,7 @@ fun FunHabitCard(
                     imageVector = Icons.Default.CheckCircle,
                     contentDescription = "Selected",
                     tint = Color(0xFF2196F3),
-                    modifier = Modifier.size(32.dp)
+                    modifier = Modifier.size(24.dp)
                 )
             } else {
                 Box(
@@ -561,52 +577,60 @@ fun FunHabitCard(
         }
     }
 }
-
 @Composable
 fun FunSubmitButton(
     enabled: Boolean,
     isLoading: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onDelete: () -> Unit
 ) {
-    Button(
-        onClick = onClick,
-        enabled = enabled && !isLoading,
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(64.dp),
-        shape = RoundedCornerShape(20.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = Color(0xFF4CAF50),
-            disabledContainerColor = Color(0xFFCCCCCC)
-        ),
-        elevation = ButtonDefaults.buttonElevation(
-            defaultElevation = 8.dp,
-            pressedElevation = 4.dp
-        )
+            .padding(vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        if (isLoading) {
-            CircularProgressIndicator(
-                color = Color.White,
-                modifier = Modifier.size(24.dp)
+
+        Button(
+            onClick = onClick,
+            enabled = enabled && !isLoading,
+            modifier = Modifier.weight(1f),
+            shape = RoundedCornerShape(20.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Color(0xFF4CAF50),
+                disabledContainerColor = Color(0xFFCCCCCC)
             )
-        } else {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
-            ) {
-                Text(
-                    text = "🚀",
-                    fontSize = 24.sp
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "Save My Habits!",
+        ) {
+            if (isLoading) {
+                CircularProgressIndicator(
                     color = Color.White,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    textAlign = TextAlign.Center
+                    modifier = Modifier.size(20.dp)
+                )
+            } else {
+                Text(
+                    text = "Save Habits!",
+                    color = Color.White,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.ExtraBold
                 )
             }
+        }
+
+        Button(
+            onClick = onDelete,
+            modifier = Modifier.weight(1f),
+            shape = RoundedCornerShape(20.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Color.Red
+            )
+        ) {
+            Text(
+                text = "Delete Habits",
+                color = Color.White,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.ExtraBold
+            )
         }
     }
 }

@@ -1,9 +1,6 @@
-package com.wingspan.kidsapp.ui.theme
+package com.wingspan.kidsapp.ui.theme.screen
 
-import android.Manifest
-import android.util.Log
 import android.widget.Toast
-import androidx.annotation.RequiresPermission
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -11,24 +8,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -41,148 +29,142 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Devices
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.navigation.NavHostController
-import com.wingspan.kidsapp.utils.AppTextStyles.MainHeadingBlack
-import com.wingspan.kidsapp.utils.AppTextStyles.SmallBlack
-import com.wingspan.kidsapp.utils.AppTextStyles.SmallPrimary
 import com.wingspan.kidsapp.utils.Resource
 
 import com.wingspan.kidsapp.viewmodel.AuthViewModel
 
 @Composable
-fun LoginScreen(navController: NavHostController,viewmodel: AuthViewModel = hiltViewModel()) {
+fun LoginRoute(
+    onNavigateToHome: () -> Unit,
+    onNavigateToRegister: () -> Unit,
+    viewModel: AuthViewModel = hiltViewModel()
+) {
 
-    val loginStatus = viewmodel.loginState
-    var loader by remember { mutableStateOf(false) }
+    val loginStatus = viewModel.loginState
     val context = LocalContext.current
+
     LaunchedEffect(loginStatus) {
-        when(loginStatus){
+        when (loginStatus) {
+
             is Resource.Success -> {
-                loader=false
-                loginStatus.data?.let { msg ->
-                    Toast.makeText(context, msg.message, Toast.LENGTH_SHORT).show()
-                  navController.navigate("home")
-                }
+                Toast.makeText(
+                    context,
+                    loginStatus.data?.message ?: "",
+                    Toast.LENGTH_SHORT
+                ).show()
+                onNavigateToHome()
             }
+
             is Resource.Error -> {
-                loader=false
-                loginStatus.message?.let { msg ->
-                    Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
-                }
+                Toast.makeText(
+                    context,
+                    loginStatus.message ?: "",
+                    Toast.LENGTH_SHORT
+                ).show()
             }
-            is Resource.Loading ->{
-                loader=true
-            }
+
             else -> {}
         }
     }
-    Box(
+
+    LoginScreen(
+        email = viewModel.email,
+        password = viewModel.password,
+        emailError = viewModel.emailError,
+        passwordError = viewModel.passwordError,
+        isLoading = loginStatus is Resource.Loading,
+
+        onEmailChange = {
+            viewModel.email = it
+            viewModel.emailError = null
+        },
+
+        onPasswordChange = {
+            viewModel.password = it
+            viewModel.passwordError = null
+        },
+
+        onLoginClick = {
+            if (viewModel.loginValidate()) {
+                viewModel.login()
+            }
+        },
+
+        onRegisterClick = onNavigateToRegister
+    )
+}
+@Composable
+fun LoginScreen(
+    email: String,
+    password: String,
+    emailError: String?,
+    passwordError: String?,
+    isLoading: Boolean,
+    onEmailChange: (String) -> Unit,
+    onPasswordChange: (String) -> Unit,
+    onLoginClick: () -> Unit,
+    onRegisterClick: () -> Unit
+) {
+
+    Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(WindowInsets.statusBars
-                .union(WindowInsets.navigationBars)
-                .asPaddingValues()),
-        contentAlignment = Alignment.Center
+            .padding(18.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(18.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+
+        Text("Welcome Back!")
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        CustomInputField(
+            value = email,
+            onValueChange = onEmailChange,
+            error = emailError,
+            placeholder = "Enter your email"
+        )
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        CustomInputField(
+            value = password,
+            onValueChange = onPasswordChange,
+            error = passwordError,
+            placeholder = "Enter your password",
+            isPassword = true
+        )
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        Button(
+            onClick = onLoginClick,
+            modifier = Modifier.fillMaxWidth()
         ) {
-            Text(text = "Welcome Back!", style = MainHeadingBlack)
-            Spacer(modifier = Modifier.height(20.dp))
-
-            CustomInputField(
-                value = viewmodel.email,
-                onValueChange = {
-                    viewmodel.email = it
-                    viewmodel.emailError = null
-                },
-                error = viewmodel.emailError,
-                placeholder = "Enter your email",
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(modifier = Modifier.height(10.dp))
-
-            CustomInputField(
-                value = viewmodel.password,
-                onValueChange = {
-                    viewmodel.password = it
-                    viewmodel.passwordError = null
-                },
-                error = viewmodel.passwordError,
-                placeholder = "Enter your password",
-                modifier = Modifier.fillMaxWidth(),
-                isPassword = true,
-                keyboardType = KeyboardType.Password
-            )
-            Spacer(modifier = Modifier.height(10.dp))
-
-            Text(
-                text = "Forgot password?",
-                style = SmallBlack,
-                textAlign = TextAlign.End,
-                modifier = Modifier.fillMaxWidth(),
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(modifier = Modifier.height(20.dp))
-
-            GradientButton(
-                text = "Login",
-                modifier = Modifier.fillMaxWidth(),
-                onClick = @RequiresPermission(
-                    Manifest.permission.ACCESS_NETWORK_STATE
-                ) {
-                    Log.d("data", "${viewmodel.validate()}")
-                    if (viewmodel.loginValidate()) {
-
-                            viewmodel.login()
-
-
-                    }
-                }
-            )
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            Row(
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(text = "Don't have an account?", style = SmallBlack)
-                Spacer(modifier = Modifier.width(5.dp))
-                Text(
-                    text = "Register now",
-                    style = SmallPrimary,
-                    fontWeight = FontWeight.Bold, modifier = Modifier.clickable {
-                        navController.navigate("registration")
-                    }
-                )
-            }
-
-            if(loader){
-                CircularProgressIndicator(
-                    modifier = Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .padding(top = 16.dp),
-                    color = Color.Blue
-
-                )
-            }
+            Text("Login")
         }
+
+        if (isLoading) {
+            Spacer(modifier = Modifier.height(16.dp))
+            CircularProgressIndicator()
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Text(
+            text = "Register now",
+            modifier = Modifier.clickable { onRegisterClick() }
+        )
     }
 }
-
 @Composable
 fun CustomInputField(
     value: String,
@@ -269,4 +251,23 @@ fun CustomInputField(
             )
         }
     }
+}
+
+
+@Preview(name = "Phone", device = Devices.PIXEL_4)
+@Preview(name = "Large Phone", device = Devices.PIXEL_4_XL)
+@Preview(name = "Tablet", device = Devices.PIXEL_C)
+@Composable
+fun LoginScreenPreview() {
+    LoginScreen(
+        email = "",
+        password = "",
+        emailError = null,
+        passwordError = null,
+        isLoading = false,
+        onEmailChange = {},
+        onPasswordChange = {},
+        onLoginClick = {},
+        onRegisterClick = {}
+    )
 }

@@ -36,7 +36,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.ViewAgenda
@@ -96,7 +98,6 @@ import java.time.ZoneId
 @Composable
 fun CalendarScreen(
     navController: NavHostController,
-    pregs: Prefs,
     kidId: String,
     viewmodel: CalenderViewModel = hiltViewModel(),
     kidName: String,
@@ -107,21 +108,13 @@ fun CalendarScreen(
     var selectedDay by remember {
         mutableStateOf(LocalDate.now())
     }
-
-
-
     var currentMonth by remember {
         mutableStateOf( YearMonth.from(selectedDay))
     }
     var context= LocalContext.current
     val getKidState by viewmodel.getKidHabitStatus.collectAsState()
-    var selectedPosts by remember { mutableStateOf(0) }
 
-    var selectedDayPosts by remember { mutableStateOf<List<HabitTrackingResponse>>(emptyList()) }
     var allPost by remember { mutableStateOf<List<HabitTrackingResponse>>(emptyList()) }
-
-
-
 
 
     LaunchedEffect(getKidState) {
@@ -206,7 +199,9 @@ fun CalendarScreen(
             ) {
 
                 item {
-                    CalendarTopBar(kidName, habitsSize)
+                    CalendarTopBar(kidName, habitsSize, onBackClick = {
+                        navController.popBackStack()
+                    })
                 }
                 item {
                     MonthSelector(
@@ -271,7 +266,36 @@ fun CalendarScreen(
     }
 
 
+@Composable
+fun CalendarTopBar(kidName: String, habitsSize: Int, onBackClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconButton(onClick = onBackClick) {
+            Icon(
+                imageVector = Icons.Default.ArrowBack,
+                contentDescription = "Back",
+                tint = Color.Black // or whatever color you prefer
+            )
+        }
 
+        Spacer(modifier = Modifier.width(8.dp))
+
+        Column {
+            Text(
+                text = kidName,
+                style = MaterialTheme.typography.titleMedium
+            )
+            Text(
+                text = "$habitsSize Habits",
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
+    }
+}
 
 
 @RequiresApi(Build.VERSION_CODES.O)
@@ -373,7 +397,7 @@ fun TopHabitsRanking(allPost: List<HabitTrackingResponse>) {
     }
 }
 @Composable
-fun CalendarTopBar(kidName: String, habitsSize: String) {
+fun CalendarTopBar(kidName: String, habitsSize: String, onBackClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -381,7 +405,15 @@ fun CalendarTopBar(kidName: String, habitsSize: String) {
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
+        IconButton(onClick = onBackClick) {
+            Icon(
+                imageVector = Icons.Default.ArrowBack,
+                contentDescription = "Back",
+                tint = Color.Black // or whatever color you prefer
+            )
+        }
 
+        Spacer(modifier = Modifier.width(8.dp))
         // Left Side Title
         Column {
             Text(

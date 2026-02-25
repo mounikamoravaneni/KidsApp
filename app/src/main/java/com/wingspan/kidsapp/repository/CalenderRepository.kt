@@ -2,9 +2,11 @@ package com.wingspan.kidsapp.repository
 
 import android.util.Log
 import com.wingspan.kidsapp.models.ApiResponse1
+import com.wingspan.kidsapp.models.HabitIdRequest
 import com.wingspan.kidsapp.models.HabitResponse
 import com.wingspan.kidsapp.models.HabitTrackingRequest
 import com.wingspan.kidsapp.models.HabitTrackingResponse
+import com.wingspan.kidsapp.models.ResponseData
 import com.wingspan.kidsapp.networks.ApiServices
 import com.wingspan.kidsapp.utils.Prefs
 import com.wingspan.kidsapp.utils.Resource
@@ -39,6 +41,13 @@ class CalenderRepository @Inject constructor(var api: ApiServices,var prefs: Pre
             apiCall = { api.getMonthlyHabit(Kid,year,month) },
             errorKey = "message"
         )
+
+    fun deleteHabit(ids:List<String>): Flow<Resource<ResponseData>> =
+        safeApiCall(
+            apiCall = { api.deleteHabit(HabitIdRequest(ids)) },
+            errorKey = "message"
+        )
+
 
     /**
      * Common API call handler

@@ -27,7 +27,7 @@ class HomeViewModel @Inject constructor(private val repository: HomeRepository,
     private val _addKidState = MutableStateFlow<Resource<ApiResponse>?>(null)
     val addKidState: StateFlow<Resource<ApiResponse>?> = _addKidState
 
-    private val _getKidState = MutableStateFlow<Resource<UserResponse>?>(null)
+    private val _getKidState = MutableStateFlow<Resource<UserResponse>?>(Resource.Loading())
     val getKidState: StateFlow<Resource<UserResponse>?> = _getKidState
 
     private val _deleteKidState = MutableStateFlow<Resource<ResponseData>>(Resource.Loading())
@@ -52,14 +52,12 @@ class HomeViewModel @Inject constructor(private val repository: HomeRepository,
     fun getKids() {
         viewModelScope.launch {
 
-            Log.d("GetKids", "getKids() called")
+
 
             _getKidState.value = Resource.Loading()
             Log.d("GetKids", "Loading state set")
 
             val userId = prefs.getUserID().toString()
-            Log.d("GetKids", "UserId: $userId")
-
             val response = repository.getAllKids(userId)
 
             Log.d("GetKids", "Response: $response")
