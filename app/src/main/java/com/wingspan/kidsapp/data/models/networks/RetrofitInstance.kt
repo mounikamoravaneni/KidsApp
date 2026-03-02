@@ -15,8 +15,8 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object RetrofitInstance {
 
-   var BASE_URL="http://192.168.1.7:8080/"
-   //var BASE_URL="https://kidsapp-backend-tw4x.onrender.com/"
+  // var BASE_URL="http://192.168.1.7:8080/"
+   var BASE_URL="https://kidsapp-backend-tw4x.onrender.com/"
     // ---------- PROVIDE OKHTTP ----------
     @Provides
     @Singleton
