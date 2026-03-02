@@ -1,12 +1,12 @@
-package com.wingspan.kidsapp.repository
+package com.wingspan.kidsapp.data.models.repository
 
 import android.util.Log
 
-import com.wingspan.kidsapp.models.LoginRequest
-import com.wingspan.kidsapp.models.LoginResponse
-import com.wingspan.kidsapp.models.RegisterRequest
-import com.wingspan.kidsapp.models.ResponseData
-import com.wingspan.kidsapp.networks.ApiServices
+import com.wingspan.kidsapp.data.models.LoginRequest
+import com.wingspan.kidsapp.data.models.LoginResponse
+import com.wingspan.kidsapp.data.models.RegisterRequest
+import com.wingspan.kidsapp.data.models.ResponseData
+import com.wingspan.kidsapp.data.models.networks.ApiServices
 import com.wingspan.kidsapp.utils.Resource
 import org.json.JSONObject
 import java.io.IOException

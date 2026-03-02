@@ -1,4 +1,4 @@
-package com.wingspan.kidsapp
+package com.wingspan.kidsapp.ui.theme.navigation
 
 import android.os.Build
 import android.os.Bundle
@@ -28,6 +28,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.wingspan.kidsapp.R
 import com.wingspan.kidsapp.ui.theme.HomeScreen
 import com.wingspan.kidsapp.ui.theme.screen.CreateHabitScreen
 
@@ -68,7 +69,23 @@ fun NavGraph(navController: NavHostController, pregs: Prefs) {
                 onNavigateToRegister = { navController.navigate("registration") }
             )
         }
-        composable("home") { HomeScreen(navController,pregs) }
+        composable("home") {
+            HomeScreen(
+                onLogout={
+                    pregs.logoutUser()
+                    navController.navigate("login"){
+                        popUpTo(0)
+                        {
+                            inclusive=true
+                        }
+                        launchSingleTop = true
+                    }
+                },
+                moveToCalender ={ kid,kidName,habitsSize->
+                    navController.navigate("calender/${kid}/${kidName}/${habitsSize}")
+                }
+            )
+        }
         composable("subject") { SubjectScreen(navController,pregs) }
         composable("registration") { RegistrationScreen(
             onNavigationBackScreen={
@@ -89,9 +106,10 @@ fun NavGraph(navController: NavHostController, pregs: Prefs) {
             val kidId = backStackEntry.arguments?.getString("kidId")
 
             CreateHabitScreen(
-                navController = navController,
-                kidId = kidId ?: "",
-                prefs =pregs
+               onBackPress={
+                   navController.popBackStack()
+               },
+                kidId = kidId ?: ""
             )
         }
 
@@ -113,13 +131,20 @@ fun NavGraph(navController: NavHostController, pregs: Prefs) {
             val kidName = backStackEntry.arguments?.getString("kidName") ?: ""
             val habitsSize = backStackEntry.arguments?.getString("habitsSize") ?: "0"
 
-                CalendarScreen(
-                    navController = navController,
-                    kidId = kidId.toString(), kidName = kidName, habitsSize = habitsSize
-                )
-            }
+
+            CalendarScreen(
+                onBackPress = {
+                    navController.popBackStack()
+                },
+                onCreateHabitScreen ={
+                    navController.navigate("create_habit_screen/${kidId}")
+                },
+                kidId = kidId.toString(), kidName = kidName, habitsSize = habitsSize
+            )
 
         }
+
+    }
 
 
 }

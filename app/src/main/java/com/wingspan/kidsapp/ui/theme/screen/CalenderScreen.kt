@@ -1,7 +1,6 @@
 package com.wingspan.kidsapp.ui.theme.screen
 
 
-import android.R.attr.onClick
 import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Build
@@ -11,7 +10,6 @@ import androidx.annotation.RequiresApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,17 +29,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.ViewAgenda
 
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -62,42 +56,33 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.navigation.NavHostController
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import com.wingspan.kidsapp.models.HabitTrackingResponse
+import com.wingspan.kidsapp.data.models.HabitTrackingResponse
 import com.wingspan.kidsapp.ui.theme.CardBackground
 import com.wingspan.kidsapp.ui.theme.GradientStart
 import com.wingspan.kidsapp.ui.theme.LightBackground
 import com.wingspan.kidsapp.ui.theme.LightSkyBlue
 import com.wingspan.kidsapp.ui.theme.SoftLavender
 import com.wingspan.kidsapp.utils.NetworkUtils
-import com.wingspan.kidsapp.utils.Prefs
 import com.wingspan.kidsapp.utils.Resource
 import com.wingspan.kidsapp.viewmodel.CalenderViewModel
 
 import java.time.LocalDate
-import java.time.DayOfWeek
-import java.time.LocalDateTime
-import java.time.ZoneId
 
 @OptIn(ExperimentalMaterial3Api::class)
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
-fun CalendarScreen(
-    navController: NavHostController,
+fun CalendarScreen(onBackPress :() -> Unit,onCreateHabitScreen :() ->Unit,
     kidId: String,
     viewmodel: CalenderViewModel = hiltViewModel(),
     kidName: String,
@@ -132,11 +117,7 @@ fun CalendarScreen(
       }
     }
 
-    val formatters = listOf(
-        DateTimeFormatter.ofPattern("yyyy-MM-dd hh:mm a"), // 10:47 AM
-        DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"),   // 22:47
-        DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss") // 22:47:30
-    )
+
 
     val postCountByDate = remember(allPost) {
         allPost
@@ -163,7 +144,7 @@ fun CalendarScreen(
         containerColor = Color.Transparent,
         floatingActionButton = {
             FloatingActionButton(
-                onClick = { navController.navigate("create_habit_screen/${kidId}") },
+                onClick = { onCreateHabitScreen() },
                 containerColor = GradientStart,
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.padding(WindowInsets.navigationBars.asPaddingValues())
@@ -200,7 +181,7 @@ fun CalendarScreen(
 
                 item {
                     CalendarTopBar(kidName, habitsSize, onBackClick = {
-                        navController.popBackStack()
+                        onBackPress()
                     })
                 }
                 item {
@@ -265,37 +246,6 @@ fun CalendarScreen(
         }
     }
 
-
-@Composable
-fun CalendarTopBar(kidName: String, habitsSize: Int, onBackClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 16.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        IconButton(onClick = onBackClick) {
-            Icon(
-                imageVector = Icons.Default.ArrowBack,
-                contentDescription = "Back",
-                tint = Color.Black // or whatever color you prefer
-            )
-        }
-
-        Spacer(modifier = Modifier.width(8.dp))
-
-        Column {
-            Text(
-                text = kidName,
-                style = MaterialTheme.typography.titleMedium
-            )
-            Text(
-                text = "$habitsSize Habits",
-                style = MaterialTheme.typography.bodySmall
-            )
-        }
-    }
-}
 
 
 @RequiresApi(Build.VERSION_CODES.O)

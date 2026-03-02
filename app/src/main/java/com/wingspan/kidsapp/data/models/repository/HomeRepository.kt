@@ -1,24 +1,13 @@
-package com.wingspan.kidsapp.repository
+package com.wingspan.kidsapp.data.models.repository
 
-import android.util.Log
-import com.wingspan.kidsapp.models.AddHabitRequest
-import com.wingspan.kidsapp.models.ApiResponse
-import com.wingspan.kidsapp.models.ApiResponse1
-import com.wingspan.kidsapp.models.HabitResponse
-import com.wingspan.kidsapp.models.KidRequest
-import com.wingspan.kidsapp.models.KidResponse
-import com.wingspan.kidsapp.models.LoginRequest
-import com.wingspan.kidsapp.models.LoginResponse
-import com.wingspan.kidsapp.models.RegisterRequest
-import com.wingspan.kidsapp.models.ResponseData
-import com.wingspan.kidsapp.models.UserResponse
-import com.wingspan.kidsapp.networks.ApiServices
+import com.wingspan.kidsapp.data.models.AddHabitRequest
+import com.wingspan.kidsapp.data.models.ApiResponse
+import com.wingspan.kidsapp.data.models.KidRequest
+import com.wingspan.kidsapp.data.models.ResponseData
+import com.wingspan.kidsapp.data.models.UserResponse
+import com.wingspan.kidsapp.data.models.networks.ApiServices
 import com.wingspan.kidsapp.utils.Resource
-import org.json.JSONObject
 import retrofit2.Response
-import java.io.IOException
-import java.net.SocketTimeoutException
-import java.net.UnknownHostException
 import javax.inject.Inject
 
 class HomeRepository@Inject constructor(
@@ -74,9 +63,9 @@ class HomeRepository@Inject constructor(
 
 
     //get subjects from kids
-    suspend fun addHabit(habitName:String): Resource<ResponseData> =
+    suspend fun addHabit(habitName: String, parentId: String): Resource<ResponseData> =
         safeApiCall(
-            apiCall = { apiService.addHabit(AddHabitRequest(habitName)) },
+            apiCall = { apiService.addHabit(AddHabitRequest(habitName,parentId)) },
             errorKey = "message"
         )
     suspend fun deleteKidSubject(kidId: String,SubjectId:String): Resource<ResponseData> =

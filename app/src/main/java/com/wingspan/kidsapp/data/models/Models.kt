@@ -1,4 +1,4 @@
-package com.wingspan.kidsapp.models
+package com.wingspan.kidsapp.data.models
 
 import java.time.LocalDate
 
@@ -74,7 +74,7 @@ data class KidHabitResponse(
 
 
 
-data class AddHabitRequest(val name:String)
+data class AddHabitRequest(val name:String,val parentId:String)
 
 data class Chapter(
     val id: Long,
@@ -107,4 +107,22 @@ data class HabitTrackingResponse(
     val createdAt: String
 )
 data class HabitIdRequest(val ids : List<String>)
+data class CreateHabitUiState(
+    val isLoadingHabits: Boolean = false,
+    val habits: List<Habits1> = emptyList(),
+    val isSaving: Boolean = false,
+    val saveSuccess: Boolean = false,
+    val isDeleting: Boolean = false,
+    val deleteMessage: String? = null,
+    val errorMessage: String? = null
+)
+
+data class HomeUiState(
+    val isLoading : Boolean=false,
+    val kids: List<Kid> = emptyList(),
+    val habits: List<Habits1> = emptyList(),
+    val isAddingKid: Boolean=false,
+    val isDeleteKid: Boolean =false,
+    val isAddingHabit : Boolean = false
+)
 

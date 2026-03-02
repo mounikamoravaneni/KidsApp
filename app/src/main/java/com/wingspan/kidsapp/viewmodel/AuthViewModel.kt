@@ -7,11 +7,11 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 
-import com.wingspan.kidsapp.models.LoginRequest
-import com.wingspan.kidsapp.models.LoginResponse
-import com.wingspan.kidsapp.models.RegisterRequest
-import com.wingspan.kidsapp.models.ResponseData
-import com.wingspan.kidsapp.repository.AuthRepository
+import com.wingspan.kidsapp.data.models.LoginRequest
+import com.wingspan.kidsapp.data.models.LoginResponse
+import com.wingspan.kidsapp.data.models.RegisterRequest
+import com.wingspan.kidsapp.data.models.ResponseData
+import com.wingspan.kidsapp.data.models.repository.AuthRepository
 import com.wingspan.kidsapp.utils.Prefs
 import com.wingspan.kidsapp.utils.Resource
 import dagger.hilt.android.lifecycle.HiltViewModel

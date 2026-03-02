@@ -1,7 +1,6 @@
 package com.wingspan.kidsapp.ui.theme
 
 import android.annotation.SuppressLint
-import android.util.Log
 import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -19,21 +18,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -44,7 +36,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -55,256 +46,72 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.navigation.NavHostController
 import com.wingspan.kidsapp.R
-import com.wingspan.kidsapp.models.Habits1
-import com.wingspan.kidsapp.models.KidResponse
-import com.wingspan.kidsapp.utils.Prefs
-import com.wingspan.kidsapp.utils.Resource
+import com.wingspan.kidsapp.data.models.HomeUiState
 import com.wingspan.kidsapp.viewmodel.HomeViewModel
-import com.wingspan.kidsapp.models.Kid
+import com.wingspan.kidsapp.data.models.Kid
 import com.wingspan.kidsapp.ui.theme.screen.HomeHeader
-import com.wingspan.kidsapp.viewmodel.CalenderViewModel
+import com.wingspan.kidsapp.utils.HomeUiEvent
 
 @SuppressLint("MutableCollectionMutableState")
 @Composable
 fun HomeScreen(
-    navController: NavHostController,pregs: Prefs,
-    viewmodel: HomeViewModel = hiltViewModel(),viewmodelHabit:CalenderViewModel=hiltViewModel()
+   onLogout:() -> Unit,moveToCalender: (String,String,String) -> Unit ,
+    viewmodel: HomeViewModel = hiltViewModel()
 ) {
     var showDialog by remember { mutableStateOf(false) }
     var showSubjectDialog by remember { mutableStateOf(false) }
     var kidName by remember { mutableStateOf("") }
     var subjectName by remember { mutableStateOf("") }
-    val kidPostStatus by viewmodel.addKidState.collectAsState()
-    val kidsAllHabits by viewmodelHabit.getHabitStatus.collectAsState()
-    val kidGetStatus by viewmodel.getKidState.collectAsState()
-    val deleteStatus by viewmodel.deleteKidState.collectAsState()
 
-    var kidsList by remember { mutableStateOf(ArrayList<Kid>()) }
-    var habitsSize by remember { mutableStateOf("") }
+    val uiState by viewmodel.uiState.collectAsState()
 
-    val context = LocalContext.current
+    var context = LocalContext.current
 
 
-
-
-
+    // 🔥 Collect one-time events
     LaunchedEffect(Unit) {
-        viewmodelHabit.getAllHabits()
-    }
-    LaunchedEffect(kidsAllHabits) {
-        when(kidsAllHabits){
-            is Resource.Success ->{
-                habitsSize= kidsAllHabits.data?.size.toString()
-            }
-            is Resource.Error -> {
-            }
-
-            is Resource.Loading -> {
-
-            }
-        }
-    }
-    LaunchedEffect(deleteStatus) {
-        var kidsData = deleteStatus
-        when (kidsData) {
-
-            is Resource.Success -> {
-
-                Toast.makeText(context, "${kidsData?.data?.message}", Toast.LENGTH_SHORT)
-                    .show()
-                Log.d("state", "--${kidsData.data?.message}")
-
-            }
-
-            is Resource.Error -> {
-                Toast.makeText(context, "${kidsData.data?.message}", Toast.LENGTH_SHORT).show()
-            }
-
-            else -> {}
-        }
-
-    }
-
-
-
-
-
-    LaunchedEffect(kidPostStatus) {
-
-        when (kidPostStatus) {
-            is Resource.Success -> {
-                showDialog = false
-                kidName = ""
-
-                Log.d("state", "--${kidPostStatus?.data?.message}")
-            }
-
-            is Resource.Error -> {
-                Toast.makeText(context, "${kidPostStatus?.message}", Toast.LENGTH_SHORT)
-                    .show()
-            }
-
-            else -> {}
-        }
-
-
-    }
-
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            LightSkyBlue,
-                            SoftLavender
-                        )
-                    )
-                )
-                .statusBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 12.dp)
-        ) {
-            HomeHeader(
-                onLogoutClick = {
-                   pregs.logoutUser()
-                    navController.navigate("login"){
-                        popUpTo(0)
-                        {
-                            inclusive=true
-                        }
-                        launchSingleTop = true
-                    }
+        viewmodel.event.collect { event ->
+            when (event) {
+                is HomeUiEvent.ShowToast -> {
+                    Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
                 }
-            )
-            Spacer(modifier = Modifier.height(16.dp))
 
-            GreetingSection(
-                selectedKidName = pregs.getSelectedKidName()
-            )
+                HomeUiEvent.KidAdded -> {
 
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                shape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = Color.White.copy(alpha = 0.98f)
-                )
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(16.dp),
-
-                ) {
-
-                    HomeActionButtons(
-                        onAddKid = { showDialog = true },
-                        onAddHabit = { showSubjectDialog = true }
-                    )
-
-
-                    Text(
-                        text = "Your little stars",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-
-                    kidGetStatus?.let {status ->
-                        when (status) {
-
-                            is Resource.Success -> {
-
-                                Toast.makeText(context, "${status.data?.message}", Toast.LENGTH_SHORT)
-                                    .show()
-                                Log.d("state", "--${status.data?.message}")
-                                val apiKids: List<Kid> = status.data?.data?.kids ?: emptyList()
-                                kidsList = ArrayList(apiKids)
-
-                                KidsList(
-                                    kids = kidsList,
-                                    onViewHabits = { kid,kidName ->
-                                        Log.d("Kid","---${habitsSize}")
-                                        navController.navigate("calender/${kid}/${kidName}/${habitsSize}")
-                                    },
-                                    onDeleteKid = {id->
-                                        viewmodel.deleteKid(id.toString())
-                                    }
-                                )
-
-                            }
-
-                            is Resource.Error -> {
-                                Toast.makeText(context, "${status.data?.message}", Toast.LENGTH_SHORT).show()
-                                Log.e("state", "--${status.data?.message}")
-                            }
-
-
-                            is Resource.Loading-> {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize(),  // Full width & height
-                                    contentAlignment = Alignment.Center // Center the loader
-                                ) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier
-                                            .fillMaxWidth(0.1f) // width of indicator (optional)
-                                            .height(50.dp),     // height of indicator (optional)
-                                        color = GradientStart // or any color you like
-                                    )
-                                }
-                            }
-                        }
-                    }
-
+                }
+                HomeUiEvent.NavigateToCalendar -> {
 
                 }
             }
         }
-
-
-        // 🔹 Dialog overlay
-        if (showDialog) {
-            AlertDialog(
-                onDismissRequest = { showDialog = false },
-                title = { Text("Add Kid") },
-                text = {
-                    OutlinedTextField(
-                        value = kidName,
-                        onValueChange = { kidName = it },
-                        label = { Text("Kid Name") },
-                        singleLine = true
-                    )
-                },
-                confirmButton = {
-                    TextButton(onClick = {
-                        viewmodel.addKid(kidName)
-                    }) {
-                        Text("Add")
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { showDialog = false }) {
-                        Text("Cancel")
-                    }
-                }
-            )
-        }
     }
+
+
+
+    HomeScreenUI(
+        uiState = uiState,
+        onLogout = {
+            onLogout()
+         },
+        onAddKidClick = {
+            showDialog = true
+        },
+        onAddHabitClick = {
+            showSubjectDialog = true
+        },
+        onViewHabits = {kid,kidName,habitsSize->
+            moveToCalender(kid,kidName,habitsSize)
+        },
+        onDeleteKid = {id->
+            viewmodel.deleteKid(id.toString())
+        }
+    )
+
     // 🔹 Dialog overlay
     if (showSubjectDialog) {
         AlertDialog(
@@ -334,23 +141,146 @@ fun HomeScreen(
         )
     }
 
+    // 🔹 Dialog overlay
+    if (showDialog) {
+        AlertDialog(
+            onDismissRequest = { showDialog = false },
+            title = { Text("Add Kid") },
+            text = {
+                OutlinedTextField(
+                    value = kidName,
+                    onValueChange = { kidName = it },
+                    label = { Text("Kid Name") },
+                    singleLine = true
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewmodel.addKid(kidName)
+                }) {
+                    Text("Add")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDialog = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
 
 
 }
 
 @Composable
-fun GreetingSection(
-    selectedKidName: String?
-) {
+fun HomeScreenUI(uiState: HomeUiState,
+                 onLogout:()->Unit,
+                 onAddKidClick: () -> Unit,
+                 onAddHabitClick: () -> Unit,
+                 onDeleteKid :(String) -> Unit,
+                 onViewHabits:(String,String,String) -> Unit,
+
+                ) {
+
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            LightSkyBlue,
+                            SoftLavender
+                        )
+                    )
+                )
+                .statusBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+        ) {
+            HomeHeader(
+                onLogoutClick = {
+                    onLogout()
+                }
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+
+            GreetingSection()
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                shape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = Color.White.copy(alpha = 0.98f)
+                )
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(16.dp),
+
+                    ) {
+
+                    HomeActionButtons(
+                        onAddKid = { onAddKidClick() },
+                        onAddHabit = { onAddHabitClick() }
+                    )
+                    Text(
+                        text = "Your little stars",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+
+
+                    when {
+                        uiState.isLoading -> {
+                            Box(
+                                modifier = Modifier.fillMaxSize(),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                CircularProgressIndicator()
+                            }
+                        }
+
+                        uiState.kids.isEmpty() -> {
+                            Text("No kids added yet")
+                        }
+
+                        else -> {
+
+                            KidsList(uiState.habits.size,
+                                kids = uiState.kids,
+                                onViewHabits = onViewHabits,
+                                onDeleteKid = onDeleteKid
+                            )
+                        }
+
+
+                    }
+
+
+                }
+            }
+        }
+
+    }
+
+}
+
+@Composable
+fun GreetingSection() {
     Column(
         modifier = Modifier.fillMaxWidth()
     ) {
         Text(
-            text = if (!selectedKidName.isNullOrBlank()) {
-                "Hi, ${selectedKidName}!"
-            } else {
-                "Hi, Super Parent!"
-            },
+            text = "Hi, Super Parent!",
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.ExtraBold,
             color = Color.White
@@ -367,9 +297,9 @@ fun GreetingSection(
 }
 
 @Composable
-fun KidsList(
+fun KidsList(   habitsSize: Int,
     kids: List<Kid>,
-    onViewHabits: (String,String) -> Unit,
+    onViewHabits: (String,String,String) -> Unit,
     onDeleteKid: (String) -> Unit
 ) {
     Column {
@@ -410,7 +340,10 @@ fun KidsList(
                     // 🔵 View Button (Small)
                     TextButton(
                         onClick = {
-                            onViewHabits(kid.id.toString(),kid.name.toString())
+
+                            onViewHabits(kid.id.toString(),kid.name.toString(),
+                                habitsSize.toString()
+                            )
                                   },
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
                     ) {

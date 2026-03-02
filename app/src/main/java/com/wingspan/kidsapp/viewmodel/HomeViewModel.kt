@@ -3,72 +3,71 @@ package com.wingspan.kidsapp.viewmodel
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.wingspan.kidsapp.models.ApiResponse
-import com.wingspan.kidsapp.models.ApiResponse1
-import com.wingspan.kidsapp.models.KidRequest
-import com.wingspan.kidsapp.models.KidResponse
-import com.wingspan.kidsapp.models.RegisterRequest
-import com.wingspan.kidsapp.models.ResponseData
-import com.wingspan.kidsapp.models.UserResponse
-import com.wingspan.kidsapp.repository.AuthRepository
-import com.wingspan.kidsapp.repository.HomeRepository
+import com.wingspan.kidsapp.data.models.HomeUiState
+import com.wingspan.kidsapp.data.models.KidRequest
+import com.wingspan.kidsapp.data.models.repository.CalenderRepository
+import com.wingspan.kidsapp.data.models.repository.HomeRepository
+import com.wingspan.kidsapp.utils.HomeUiEvent
 import com.wingspan.kidsapp.utils.Prefs
 import com.wingspan.kidsapp.utils.Resource
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
-class HomeViewModel @Inject constructor(private val repository: HomeRepository,
-                                           private val prefs: Prefs): ViewModel(){
+class HomeViewModel @Inject constructor(private val repository: HomeRepository,private val calenderRepo: CalenderRepository
+                                           ,private val prefs: Prefs): ViewModel(){
+    private val _uiState = MutableStateFlow(HomeUiState())
+    val uiState: StateFlow<HomeUiState> = _uiState
 
-    private val _addKidState = MutableStateFlow<Resource<ApiResponse>?>(null)
-    val addKidState: StateFlow<Resource<ApiResponse>?> = _addKidState
-
-    private val _getKidState = MutableStateFlow<Resource<UserResponse>?>(Resource.Loading())
-    val getKidState: StateFlow<Resource<UserResponse>?> = _getKidState
-
-    private val _deleteKidState = MutableStateFlow<Resource<ResponseData>>(Resource.Loading())
-    val deleteKidState: StateFlow<Resource<ResponseData>> = _deleteKidState
-
-
-    //subject
-    private val _addSubjectState = MutableStateFlow<Resource<ResponseData>?>(null)
-    val addSubjectState: StateFlow<Resource<ResponseData>?> = _addSubjectState
-
-    private val _kidsState = MutableStateFlow<Resource<ApiResponse1>>(Resource.Loading())
-    val kidsState: StateFlow<Resource<ApiResponse1>> = _kidsState
-
-    private val _kidsSubjectsDeleteState = MutableStateFlow<Resource<ResponseData>?>(null)
-    val kidsSubjectsDeleteState: StateFlow<Resource<ResponseData>?> = _kidsSubjectsDeleteState
+    //Show Toast
+    //Navigate
+    //Show Snackbar
+    //Close Dialog
+    private val _event = MutableSharedFlow<HomeUiEvent>()
+    val event = _event.asSharedFlow()
 
 
 
     init {
         getKids()
+        getAllHabits()
     }
     fun getKids() {
         viewModelScope.launch {
 
 
-
-            _getKidState.value = Resource.Loading()
             Log.d("GetKids", "Loading state set")
 
             val userId = prefs.getUserID().toString()
             val response = repository.getAllKids(userId)
+            when (response) {
+                is Resource.Success -> {
+                    val kids = response.data?.data?.kids ?: emptyList()
 
-            Log.d("GetKids", "Response: $response")
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            kids = kids
+                        )
+                    }
+                }
 
-            _getKidState.value = response
+                is Resource.Error -> {
+                    _uiState.update { it.copy(isLoading = false) }
+                    _event.emit(
+                        HomeUiEvent.ShowToast(response.message ?: "Error")
+                    )
+                }
 
-            if(response is Resource.Success){
-                Log.d("GetKids", "--${response.data?.data}")
-
-            }else{
-                Log.e("GetKids", "--${response.message}")
+                is Resource.Loading -> {
+                    _uiState.update { it.copy(isLoading = true) }
+                }
             }
         }
     }
@@ -78,14 +77,26 @@ class HomeViewModel @Inject constructor(private val repository: HomeRepository,
     fun deleteKid(id:String) {
         Log.d("delete kid", "--${id}")
         viewModelScope.launch {
-            _deleteKidState.value = Resource.Loading()
 
             val response = repository.deleteKid(id)
-            _deleteKidState.value = response
-            Log.d("state delete view", "--${response.message}")
-            if(response is Resource.Success){
-                Log.d("state delete view123", "--${response.message}")
-                getKids()
+
+            when (response) {
+                is Resource.Success -> {
+                    _uiState.update { it.copy(isDeleteKid = false) }
+                    _event.emit(HomeUiEvent.ShowToast("Kid deleted"))
+                    getKids()
+                }
+
+                is Resource.Error -> {
+                    _uiState.update { it.copy(isDeleteKid = false) }
+                    _event.emit(
+                        HomeUiEvent.ShowToast(response.message ?: "Error")
+                    )
+                }
+
+                is Resource.Loading -> {
+                    _uiState.update { it.copy(isDeleteKid = true) }
+                }
             }
         }
     }
@@ -93,73 +104,93 @@ class HomeViewModel @Inject constructor(private val repository: HomeRepository,
 
         viewModelScope.launch {
 
-            // common loading state
-            _addKidState.value = Resource.Loading()
-
             val request = KidRequest(
                 name = name,
                 parentId = prefs.getUserID().toString()
             )
             Log.d("addkid request", "Kid saved: ${request}")
             val response = repository.postKid(request)
+            when (response) {
+                is Resource.Success -> {
+                    _uiState.update { it.copy(isAddingKid = false) }
+                    _event.emit(HomeUiEvent.ShowToast("Kid Added"))
+                    getKids()
+                }
 
-            // ✅ common state update (ONE line)
-            _addKidState.value = response
+                is Resource.Error -> {
+                    _uiState.update { it.copy(isAddingKid = false) }
+                    _event.emit(
+                        HomeUiEvent.ShowToast(response.message ?: "Error")
+                    )
+                }
 
-            // 🔹 handle only side effects
-            if (response is Resource.Success) {
-                Log.d("addkid", "Kid saved: ${response.data}")
-                getKids()
-            } else if (response is Resource.Error) {
-                Log.d("addkid", "Error: ${response.message}")
+                is Resource.Loading -> {
+                    _uiState.update { it.copy(isAddingKid = true) }
+                }
             }
         }
     }
 
     fun addHabit(habitName:String){
         viewModelScope.launch {
-            _addSubjectState.value= Resource.Loading()
-            val response= repository.addHabit(habitName)
-            _addSubjectState.value=response
+
+            val response= repository.addHabit(habitName,prefs.getUserID().toString())
+
 
             when(response){
                 is Resource.Success ->{
+
+                    _uiState.update { it.copy(isLoading = false) }
+                    _event.emit(HomeUiEvent.ShowToast("Habit Added"))
                     Log.d("habit response","-->${response.data?.message}")
+                    getAllHabits()
                 }
                 is Resource.Error ->{
+                    _uiState.update { it.copy(isLoading = false) }
+                    _event.emit(
+                        HomeUiEvent.ShowToast(response.message ?: "Error")
+                    )
                     Log.e("habit response error","-->${response.data?.message}")
+
                 }
 
-                is Resource.Loading -> {}
+                is Resource.Loading -> {
+                    _uiState.update { it.copy(isLoading = true) }
+                }
             }
 
         }
     }
 
 
-
-    private val TAG = "DeleteKidSubjectVM"
-
-    fun deletekidSubject(kidId: String, subjectId: String) {
+    fun getAllHabits() {
         viewModelScope.launch {
+            calenderRepo.getallHabits(prefs.getUserID().toString()).collect { resource ->
 
-            Log.d(TAG, "Delete request started -> kidId: $kidId , subjectId: $subjectId")
+                when (resource) {
+                    is Resource.Success -> {
+                        val dataList = resource.data?.data ?: emptyList()
+                        Log.d("HabitsViewModel", "Success: $dataList")
+                        _uiState.update { it.copy(isLoading = false, habits =dataList ) }
+                    }
 
-            val response = repository.deleteKidSubject(kidId, subjectId)
+                    is Resource.Error -> {
+                        val errorMsg = resource.message ?: "Error"
+                        Log.d("HabitsViewModel", "Error: $errorMsg")
+                        _uiState.update { it.copy(isLoading = false) }
+                        _event.emit(
+                            HomeUiEvent.ShowToast(resource.message ?: "Error")
+                        )
+                    }
 
-            Log.d(TAG, "Delete API response -> $response")
-
-            _kidsSubjectsDeleteState.value = response
-
-            if (response is Resource.Success) {
-                Log.d(TAG, "Delete success. Refreshing subjects list for kidId: $kidId")
-
-            } else if (response is Resource.Error) {
-                Log.d(TAG, "Delete failed -> ${response.message}")
+                    is Resource.Loading -> {
+                        Log.d("HabitsViewModel", "Loading...")
+                        _uiState.update { it.copy(isLoading = true) }
+                    }
+                }
             }
         }
     }
-
 
 
 }

@@ -1,4 +1,4 @@
-package com.wingspan.kidsapp.networks
+package com.wingspan.kidsapp.data.models.networks
 
 
 import dagger.Module
@@ -9,15 +9,14 @@ import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import java.util.concurrent.TimeUnit
-import javax.inject.Named
 import javax.inject.Singleton
 
 @Module
 @InstallIn(SingletonComponent::class)
 object RetrofitInstance {
 
-   //var BASE_URL="http://192.168.1.7:8080/"
-   var BASE_URL="https://kidsapp-backend-tw4x.onrender.com/"
+   var BASE_URL="http://192.168.1.7:8080/"
+   //var BASE_URL="https://kidsapp-backend-tw4x.onrender.com/"
     // ---------- PROVIDE OKHTTP ----------
     @Provides
     @Singleton
@@ -32,7 +31,6 @@ object RetrofitInstance {
 
     @Provides
     @Singleton
-
     fun provideRetrofit(okHttpClient: OkHttpClient): Retrofit {
         if (backendRetrofit == null) {
             backendRetrofit = Retrofit.Builder()

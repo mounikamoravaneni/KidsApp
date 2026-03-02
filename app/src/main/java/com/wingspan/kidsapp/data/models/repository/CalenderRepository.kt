@@ -1,13 +1,12 @@
-package com.wingspan.kidsapp.repository
+package com.wingspan.kidsapp.data.models.repository
 
 import android.util.Log
-import com.wingspan.kidsapp.models.ApiResponse1
-import com.wingspan.kidsapp.models.HabitIdRequest
-import com.wingspan.kidsapp.models.HabitResponse
-import com.wingspan.kidsapp.models.HabitTrackingRequest
-import com.wingspan.kidsapp.models.HabitTrackingResponse
-import com.wingspan.kidsapp.models.ResponseData
-import com.wingspan.kidsapp.networks.ApiServices
+import com.wingspan.kidsapp.data.models.HabitIdRequest
+import com.wingspan.kidsapp.data.models.HabitResponse
+import com.wingspan.kidsapp.data.models.HabitTrackingRequest
+import com.wingspan.kidsapp.data.models.HabitTrackingResponse
+import com.wingspan.kidsapp.data.models.ResponseData
+import com.wingspan.kidsapp.data.models.networks.ApiServices
 import com.wingspan.kidsapp.utils.Prefs
 import com.wingspan.kidsapp.utils.Resource
 import kotlinx.coroutines.Dispatchers
@@ -16,6 +15,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import org.json.JSONObject
+import retrofit2.Response
 import java.io.IOException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
@@ -25,9 +25,9 @@ class CalenderRepository @Inject constructor(var api: ApiServices,var prefs: Pre
 
 
     //  get all habits
-    fun getallHabits(): Flow<Resource<HabitResponse>> =
+    fun getallHabits(parentId:String): Flow<Resource<HabitResponse>> =
         safeApiCall(
-            apiCall = { api.getHabits() },
+            apiCall = { api.getHabits(parentid = parentId) },
             errorKey = "message"
         )
 
@@ -54,7 +54,7 @@ class CalenderRepository @Inject constructor(var api: ApiServices,var prefs: Pre
      */
 
     private inline fun <reified T : Any> safeApiCall(
-        crossinline apiCall: suspend () -> retrofit2.Response<T>,
+        crossinline apiCall: suspend () -> Response<T>,
         errorKey: String = "message"
     ): Flow<Resource<T>> = flow {
 
